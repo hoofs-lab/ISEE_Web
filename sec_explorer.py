@@ -63,30 +63,22 @@ def _encode_company_icon(company: Company) -> Optional[str]:
 
 
 def _format_business_address(company: Company) -> Optional[str]:
-  addr = getattr(company, "address", None)
-  if not addr:
+  addr = getattr(company, "business_address", None)
+  if addr is None:
     return None
 
-  if isinstance(addr, dict):
-    parts = [
-        addr.get("street1"),
-        addr.get("street2"),
-        addr.get("city"),
-        addr.get("state_or_country") or addr.get("stateOrCountry"),
-        addr.get("zipcode") or addr.get("zip_code"),
-    ]
-  else:
-    parts = [
-        getattr(addr, "street1", None),
-        getattr(addr, "street2", None),
-        getattr(addr, "city", None),
-        getattr(addr, "state_or_country", None)
-        or getattr(addr, "stateOrCountry", None),
-        getattr(addr, "zipcode", None) or getattr(addr, "zip_code", None),
-    ]
+  if isinstance(addr, str):
+    return addr.strip() or None
 
-  cleaned_parts = [str(p).strip() for p in parts if p]
-  return ", ".join(cleaned_parts) if cleaned_parts else None
+  parts = [
+      getattr(addr, "street1", None),
+      getattr(addr, "street2", None),
+      getattr(addr, "city", None),
+      getattr(addr, "state_or_country", None),
+      getattr(addr, "zipcode", None),
+  ]
+  cleaned = [str(p).strip() for p in parts if p]
+  return ", ".join(cleaned) if cleaned else str(addr).strip() or None
 
 
 def configure_sec_identity(
