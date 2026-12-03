@@ -34,7 +34,7 @@ def _require_identity(
       last_name=last_name,
       email=email,
   )
-  return set_user_sec_identity(user_identity)
+  return configure_sec_identity(user_identity)
 
 
 @app.post("/identity/verify")
