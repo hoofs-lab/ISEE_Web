@@ -63,7 +63,7 @@ def _encode_company_icon(company: Company) -> Optional[str]:
 
 
 def _format_business_address(company: Company) -> Optional[str]:
-  addr = getattr(company, "business_address", None)
+  addr = getattr(company, "address", None)
   if not addr:
     return None
   parts = [
