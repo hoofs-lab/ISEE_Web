@@ -98,23 +98,23 @@ def _extract_address(company: Company) -> tuple[Optional[str], AddressParts]:
   return full_str, parts_dict
 
 
-  def _pick_company_attr(company: Company, *attrs: str) -> Optional[str]:
-    data = getattr(company, "data", None)
-    for obj in (company, data):
-      if obj is None:
-        continue
-      for attr in attrs:
-        val = getattr(obj, attr, None)
-        if callable(val):
-          try:
-            val = val()
-          except Exception:
-            val = None
-        if val not in (None, ""):
-          if isinstance(val, list):
-            return ", ".join(str(x) for x in val if x) or None
-          return str(val).strip()
-    return None
+def _pick_company_attr(company: Company, *attrs: str) -> Optional[str]:
+  data = getattr(company, "data", None)
+  for obj in (company, data):
+    if obj is None:
+      continue
+    for attr in attrs:
+      val = getattr(obj, attr, None)
+      if callable(val):
+        try:
+          val = val()
+        except Exception:
+          val = None
+      if val not in (None, ""):
+        if isinstance(val, list):
+          return ", ".join(str(x) for x in val if x) or None
+        return str(val).strip()
+  return None
 
 
 def configure_sec_identity(
