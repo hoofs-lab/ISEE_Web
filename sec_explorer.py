@@ -63,18 +63,13 @@ def _encode_company_icon(company: Company) -> Optional[str]:
 
 
 def _format_business_address(company: Company) -> Optional[str]:
-  addr = getattr(company, "address", None)
-  if not addr:
+  address = getattr(company, "address", None)
+  if not address:
     return None
-  parts = [
-      getattr(addr, "street1", None),
-      getattr(addr, "street2", None),
-      getattr(addr, "city", None),
-      getattr(addr, "state_or_country", None),
-      getattr(addr, "zip_code", None),
-  ]
-  cleaned_parts = [str(p).strip() for p in parts if p]
-  return ", ".join(cleaned_parts) if cleaned_parts else None
+  return (
+      f"""{address.street1}, {address.city}, 
+      {address.state_or_country}, {address.zipcode}"""
+      )
 
 
 def configure_sec_identity(
