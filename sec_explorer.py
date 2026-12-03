@@ -87,15 +87,40 @@ def configure_sec_identity(
 
 @lru_cache(maxsize=1)
 def fetch_all_tickers() -> list[TickerRecord]:
-  tickers_df = get_company_tickers()
-  records: list[TickerRecord] = []
+  raw = get_company_tickers()
 
-  for row in tickers_df.itertuples(index=False):
-    records.append({
-        "cik": str(row.cik).zfill(10),
-        "ticker": str(row.ticker).upper(),
-        "title": str(row.title),
-    })
+  if hasattr(raw, "to_pandas"):
+    df = raw.to_pandas()
+  elif hasattr(raw, "data") and hasattr(raw.data, "to_pandas"):
+    df = raw.data.to_pandas()
+  elif hasattr(raw, "data"):
+    df = raw.data
+  else:
+    df = raw
+
+  records: list[TickerRecord] = []
+  rows = df.to_dict(orient="records") if hasattr(df, "to_dict") else list(df)
+
+  for row in rows:
+    if isinstance(row, dict):
+      cik_val = row.get("cik") or row.get("cik_str") or ""
+      ticker_val = row.get("ticker") or ""
+      title_val = row.get("title") or row.get("name") or row.get("company") or ""
+    else:
+      cik_val = getattr(row, "cik", "") or getattr(row, "cik_str", "")
+      ticker_val = getattr(row, "ticker", "")
+      title_val = (
+          getattr(row, "title", "")
+          or getattr(row, "name", "")
+          or getattr(row, "company", "")
+      )
+
+    if cik_val and ticker_val:
+      records.append({
+          "cik": str(cik_val).zfill(10),
+          "ticker": str(ticker_val).upper(),
+          "title": str(title_val),
+      })
 
   return records
 
