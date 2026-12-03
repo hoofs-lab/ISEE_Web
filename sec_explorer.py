@@ -62,23 +62,59 @@ def _encode_company_icon(company: Company) -> Optional[str]:
   return None
 
 
-def _format_business_address(company: Company) -> Optional[str]:
+def _extract_address(company: Company) -> tuple[Optional[str], AddressParts]:
+  empty_parts: AddressParts = {
+      "street1": None,
+      "street2": None,
+      "city": None,
+      "state": None,
+      "zipcode": None,
+  }
   addr = getattr(company, "business_address", None)
+  if callable(addr):
+    addr = addr()
   if addr is None:
-    return None
+    return None, empty_parts
 
   if isinstance(addr, str):
-    return addr.strip() or None
+    return addr.strip() or None, empty_parts
 
-  parts = [
-      getattr(addr, "street1", None),
-      getattr(addr, "street2", None),
-      getattr(addr, "city", None),
-      getattr(addr, "state_or_country", None),
-      getattr(addr, "zipcode", None),
+  parts_dict: AddressParts = {
+      "street1": str(getattr(addr, "street1", "") or "").strip() or None,
+      "street2": str(getattr(addr, "street2", "") or "").strip() or None,
+      "city": str(getattr(addr, "city", "") or "").strip() or None,
+      "state": str(getattr(addr, "state_or_country", "") or "").strip() or None,
+      "zipcode": str(getattr(addr, "zipcode", "") or "").strip() or None,
+  }
+  ordered = [
+      parts_dict["street1"],
+      parts_dict["street2"],
+      parts_dict["city"],
+      parts_dict["state"],
+      parts_dict["zipcode"],
   ]
-  cleaned = [str(p).strip() for p in parts if p]
-  return ", ".join(cleaned) if cleaned else str(addr).strip() or None
+  cleaned = [p for p in ordered if p]
+  full_str = ", ".join(cleaned) if cleaned else str(addr).strip() or None
+  return full_str, parts_dict
+
+
+  def _pick_company_attr(company: Company, *attrs: str) -> Optional[str]:
+  data = getattr(company, "data", None)
+  for obj in (company, data):
+    if obj is None:
+      continue
+    for attr in attrs:
+      val = getattr(obj, attr, None)
+      if callable(val):
+        try:
+          val = val()
+        except Exception:
+          val = None
+      if val not in (None, ""):
+        if isinstance(val, list):
+          return ", ".join(str(x) for x in val if x) or None
+        return str(val).strip()
+  return None
 
 
 def configure_sec_identity(
@@ -131,14 +167,23 @@ def fetch_all_tickers() -> list[TickerRecord]:
 
 def get_company_profile(ticker_or_cik: str) -> CompanyProfile:
   company = _get_company(ticker_or_cik)
+  full_address, address_parts = _extract_address(company)
 
   return {
-      "name": str(company.name),
-      "tickers": [str(t) for t in (company.tickers or [])],
+      "name": str(getattr(company, "name", ticker_or_cik)),
+      "tickers": [str(t) for t in (getattr(company, "tickers", None) or [])],
       "cik": str(company.cik).zfill(10),
-      "sic": str(company.sic) if company.sic else None,
-      "industry": str(company.industry) if company.industry else None,
-      "address": _format_business_address(company),
+      "sic": _pick_company_attr(company, "sic"),
+      "industry": _pick_company_attr(company, "industry", "sic_description"),
+      "exchange": _pick_company_attr(company, "exchanges", "exchange"),
+      "filer_category": _pick_company_attr(company, "category", "filer_category"),
+      "fiscal_year_end": _pick_company_attr(company, "fiscal_year_end"),
+      "state_of_incorporation": _pick_company_attr(
+          company, "state_of_incorporation_description", "state_of_incorporation"
+      ),
+      "phone": _pick_company_attr(company, "phone"),
+      "address": full_address,
+      "address_parts": address_parts,
       "icon_b64": _encode_company_icon(company),
   }
 

@@ -16,13 +16,27 @@ class TickerRecord(TypedDict):
   title: str
 
 
+class AddressParts(TypedDict):
+  street1: Optional[str]
+  street2: Optional[str]
+  city: Optional[str]
+  state: Optional[str]
+  zipcode: Optional[str]
+
+
 class CompanyProfile(TypedDict):
   name: str
   tickers: list[str]
   cik: str
   sic: Optional[str]
   industry: Optional[str]
+  exchange: Optional[str]
+  filer_category: Optional[str]
+  fiscal_year_end: Optional[str]
+  state_of_incorporation: Optional[str]
+  phone: Optional[str]
   address: Optional[str]
+  address_parts: AddressParts
   icon_b64: Optional[str]
 
 
