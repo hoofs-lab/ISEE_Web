@@ -1,5 +1,3 @@
-
-
 import base64
 from functools import lru_cache
 import os
@@ -7,6 +5,7 @@ from typing import Optional
 from edgar import Company, set_identity
 from edgar.reference.tickers import get_company_tickers
 from schemas import (
+    AddressParts,
     CompanyProfile,
     FinancialMetrics,
     Identity,
