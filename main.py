@@ -84,7 +84,7 @@ def read_company(
 @app.get("/company/{ticker_or_cik}/filings")
 def read_company_filings(
     ticker_or_cik: str,
-    limit: int = 200,
+    limit: Optional[int] = None,
     x_first_name: Optional[str] = Header(None),
     x_last_name: Optional[str] = Header(None),
     x_email: Optional[str] = Header(None),
