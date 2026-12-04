@@ -7,6 +7,7 @@ from edgar.reference.tickers import get_company_tickers
 from schemas import (
     AddressParts,
     CompanyProfile,
+    FilingSummary,
     FinancialMetrics,
     Identity,
     TickerRecord,
