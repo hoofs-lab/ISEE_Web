@@ -79,7 +79,7 @@ def read_company(
     raise HTTPException(status_code=404, detail=str(exc))
 
 
-@app.get("/company/{ticker_or_cik}/filings", response_model=list[FilingRecord])
+@app.get("/company/{ticker_or_cik}/filings", response_model=list[FilingSummary])
 def read_company_filings(
     ticker_or_cik: str,
     limit: int = 200,
