@@ -59,7 +59,7 @@ class FilingSummary(TypedDict):
   filing_date: str
   report_date: Optional[str]
   file_type: str
-  primary_document: str
+  file_name: str
   size_bytes: Optional[int]
 
 

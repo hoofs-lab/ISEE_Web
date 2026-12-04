@@ -116,6 +116,36 @@ def _pick_company_attr(company: Company, *attrs: str) -> Optional[str]:
   return None
 
 
+def _fetch_company_filings(company: Company):
+  filings = company.get_filings()
+  return filings if filings else None
+
+
+def _format_filings_records(filings, limit: Optional[int] = None) -> list[FilingSummary]:
+  if not filings:
+    return []
+
+  records: list[FilingSummary] = []
+  for f in filings.head(limit):
+    primary_doc = str(getattr(f, "primary_document", "") or "").strip()
+    file_ext = primary_doc.rsplit(".", 1)[-1].upper() if "." in primary_doc else ""
+    raw_size = getattr(f, "size", None)
+
+    records.append({
+        "accession_number": str(getattr(f, "accession_number", "")),
+        "description": str(getattr(f, "primary_doc_description", "") or "").strip(),
+        "form": str(getattr(f, "form", "")).strip(),
+        "act": str(getattr(f, "act", "")).strip() or None,
+        "filing_date": str(getattr(f, "filing_date", "")),
+        "report_date": str(getattr(f, "report_date", "") or "").strip() or None,
+        "file_type": file_ext,
+        "file_name": primary_doc or None,
+        "size_bytes": int(raw_size) if raw_size is not None else None,
+    })
+
+  return records
+
+
 def configure_sec_identity(
     identity: Optional[Identity] = None,
 ) -> str:
@@ -203,3 +233,9 @@ def get_financial_metrics(ticker_or_cik: str) -> FinancialMetrics:
   }
 
 
+def get_company_filings(
+    ticker_or_cik: str, limit: int = 200
+) -> list[FilingSummary]:
+  company = _get_company(ticker_or_cik)
+  filings = _fetch_company_filings(company)
+  return _format_filings_records(filings, limit=limit)
