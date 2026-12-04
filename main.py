@@ -1,13 +1,22 @@
+from typing import Optional
+from assets import ASSETS
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from schemas import Identity
-from assets import ASSETS
+from schemas import (
+    CompanyOverviewResponse,
+    FilingSummary,
+    Identity,
+    TickerRecord,
+    VerifyIdentityResponse,
+)
 from sec_explorer import (
+    configure_sec_identity,
     fetch_all_tickers,
+    get_company_filings,
     get_company_profile,
     get_financial_metrics,
-    configure_sec_identity,
 )
+
 
 app = FastAPI(title="SEC Explorer API")
 
