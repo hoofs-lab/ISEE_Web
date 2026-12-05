@@ -1,4 +1,5 @@
 import base64
+from datetime import datetime
 from functools import lru_cache
 import os
 from typing import Optional
@@ -117,31 +118,94 @@ def _pick_company_attr(company: Company, *attrs: str) -> Optional[str]:
   return None
 
 
-def _fetch_company_filings(company: Company):
-  filings = company.get_filings()
-  return filings if filings else None
+def _format_alpha_date(raw_val) -> Optional[str]:
+  if raw_val is None or str(raw_val).strip() in ("", "NaT", "None", "nan", "N/A"):
+    return None
+  date_part = str(raw_val).strip()[:10]
+  try:
+    dt = datetime.strptime(date_part, "%Y-%m-%d")
+    return dt.strftime("%Y-%b-%d").upper()  # e.g., 2026-OCT-27
+  except ValueError:
+    return date_part
 
 
-def _format_filings_records(filings, limit: Optional[int] = None) -> list[FilingSummary]:
+def _format_filings_records(
+    filings, limit: Optional[int] = None
+) -> list[FilingSummary]:
   if not filings:
     return []
 
+  subset = filings.head(limit) if (limit is not None and limit > 0) else filings
+  df = subset.to_pandas()
+  if df.empty:
+    return []
+
   records: list[FilingSummary] = []
-  for f in filings.head(limit):
-    primary_doc = str(getattr(f, "primary_document", "") or "").strip()
-    file_ext = primary_doc.rsplit(".", 1)[-1].upper() if "." in primary_doc else ""
-    raw_size = getattr(f, "size", None)
+  for row in df.to_dict(orient="records"):
+    primary_doc = str(row.get("primaryDocument") or "").strip()
+    file_ext = (
+        primary_doc.rsplit(".", 1)[-1].upper() if "." in primary_doc else ""
+    )
+
+    raw_size = row.get("size")
+    try:
+      size_val = int(raw_size) if raw_size not in (None, "") else None
+    except (ValueError, TypeError):
+      size_val = None
+
+    raw_items = row.get("items")
+    if isinstance(raw_items, (list, tuple)):
+      items_str = ", ".join(str(x) for x in raw_items if x) or None
+    else:
+      items_str = (
+          str(raw_items).strip()
+          if raw_items not in (None, "", "None", "nan", "N/A")
+          else None
+      )
+
+    desc_raw = row.get("primaryDocDescription")
+    desc_str = (
+        str(desc_raw).strip()
+        if desc_raw not in (None, "", "None", "nan", "N/A")
+        else None
+    )
+
+    form_raw = row.get("form")
+    form_str = (
+        str(form_raw).strip()
+        if form_raw not in (None, "", "None", "nan", "N/A")
+        else None
+    )
+
+    act_raw = row.get("act")
+    act_str = (
+        str(act_raw).strip()
+        if act_raw not in (None, "", "None", "nan", "N/A")
+        else None
+    )
+
+    file_num_raw = row.get("fileNumber")
+    file_num_str = (
+        str(file_num_raw).strip()
+        if file_num_raw not in (None, "", "None", "nan")
+        else None
+    )
 
     records.append({
-        "accession_number": str(getattr(f, "accession_number", "")),
-        "description": str(getattr(f, "primary_doc_description", "") or "").strip(),
-        "form": str(getattr(f, "form", "")).strip(),
-        "act": str(getattr(f, "act", "")).strip() or None,
-        "filing_date": str(getattr(f, "filing_date", "")),
-        "report_date": str(getattr(f, "report_date", "") or "").strip() or None,
+        "file_number": file_num_str,
+        "description": desc_str,
         "file_type": file_ext,
-        "file_name": primary_doc or None,
-        "size_bytes": int(raw_size) if raw_size is not None else None,
+        "form": form_str,
+        "act": act_str,
+        "filing_date": _format_alpha_date(row.get("filing_date")) or "",
+        "report_date": _format_alpha_date(row.get("reportDate")),
+        "items": items_str,
+        "doc_name": primary_doc,
+        "acceptanceDateTime": _format_alpha_date(row.get("acceptanceDateTime")),
+        "size_bytes": size_val,
+        "accession_number": str(row.get("accession_number") or "").strip(),
+        "is_xbrl": bool(row.get("isXBRL")),
+        "is_inline_xbrl": bool(row.get("isInlineXBRL")),
     })
 
   return records

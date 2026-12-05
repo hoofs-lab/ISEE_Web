@@ -53,14 +53,20 @@ class DataQualitySummary(TypedDict):
 
 
 class FilingSummary(TypedDict):
-  accession_number: str
-  form: str
+  file_number: Optional[str]
+  description: Optional[str]
+  file_type: str
+  form: Optional[str]
   act: Optional[str]
   filing_date: str
   report_date: Optional[str]
-  file_type: str
-  file_name: str
+  items: Optional[str]
+  doc_name: str
+  acceptanceDateTime: Optional[str]
   size_bytes: Optional[int]
+  accession_number: str
+  is_xbrl: bool
+  is_inline_xbrl: bool
 
 
 class AttachmentItem(TypedDict):
