@@ -118,6 +118,11 @@ def _pick_company_attr(company: Company, *attrs: str) -> Optional[str]:
   return None
 
 
+def _fetch_company_filings(company: Company):
+  filings = company.get_filings()
+  return filings if filings else None
+  
+
 def _format_alpha_date(raw_val) -> Optional[str]:
   if raw_val is None or str(raw_val).strip() in ("", "NaT", "None", "nan", "N/A"):
     return None
